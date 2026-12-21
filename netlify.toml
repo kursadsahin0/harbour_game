@@ -1,0 +1,5 @@
+# Netlify: yerel (SDK'sız) build'i yayınlar.
+# vite.config.ts çıktıyı dist/<target>/ içine yazar; local hedefi dist/local/.
+[build]
+  command = "npm run build:local"
+  publish = "dist/local"
