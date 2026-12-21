@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="description" content="LAST HARBOR - a harbor management and fishing tycoon." />
+    <title>LAST HARBOR</title>
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #0b3d47;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      /* The notch / camera cut-out and the home bar are never covered (viewport-fit=cover):
+         the canvas fills only the safe area; the strip beside the notch shows the page colour. */
+      #game {
+        position: fixed;
+        top: env(safe-area-inset-top, 0px);
+        right: env(safe-area-inset-right, 0px);
+        bottom: env(safe-area-inset-bottom, 0px);
+        left: env(safe-area-inset-left, 0px);
+      }
+      #game canvas {
+        display: block;
+        image-rendering: pixelated;
+      }
+      /* Shown by core/errors.ts when the game cannot start. */
+      #fatal-error {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 12px;
+        background: #1b1b24;
+        color: #ffd9d9;
+        font: 16px/1.4 system-ui, sans-serif;
+        text-align: center;
+        padding: 24px;
+      }
+      /* Phones and tablets play in landscape only (D-P15-18, src/core/orientationGate.ts). */
+      #rotate-hint {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 18px;
+        background: #0b2a33;
+        color: #f6e8c6;
+        font: 18px/1.4 "Trebuchet MS", system-ui, sans-serif;
+        text-align: center;
+        padding: 32px;
+      }
+      #rotate-hint.shown {
+        display: flex;
+      }
+      #rotate-hint .phone {
+        width: 54px;
+        height: 92px;
+        border: 5px solid #f6e8c6;
+        border-radius: 10px;
+        animation: rotate-phone 2.4s ease-in-out infinite;
+      }
+      @keyframes rotate-phone {
+        0%, 25% { transform: rotate(0deg); }
+        55%, 100% { transform: rotate(-90deg); }
+      }
+      #rotate-hint small {
+        color: #d2bd92;
+        font-size: 14px;
+      }
+      #fatal-error button {
+        font: inherit;
+        padding: 8px 16px;
+        cursor: pointer;
+      }
+    </style>
+    <!-- The build puts its platform SDK script here (vite.config.ts, src/platform/targets/sdkTags.ts). -->
+    <!-- platform-sdk -->
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="rotate-hint" role="alert">
+      <div class="phone" aria-hidden="true"></div>
+      <strong id="rotate-hint-title">Cihazını yan çevir</strong>
+      <small id="rotate-hint-text">LAST HARBOR yalnızca yatay oynanır.</small>
+    </div>
+    <div id="fatal-error" role="alert">
+      <strong id="fatal-error-title">LAST HARBOR başlatılamadı.</strong>
+      <span id="fatal-error-message"></span>
+      <button type="button" id="fatal-error-reload">Yeniden yükle</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

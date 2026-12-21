@@ -1,0 +1,33 @@
+{
+  "name": "last-harbor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LAST HARBOR - Phaser 4.2 + TypeScript + Vite (web portals: CrazyGames, GameDistribution, Poki, GamePix)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:gamepix": "vite --mode gamepix",
+    "dev:crazygames": "vite --mode crazygames",
+    "dev:gamedistribution": "vite --mode gamedistribution",
+    "dev:poki": "vite --mode poki",
+    "build": "npm run build:local && npm run build:gamepix && npm run build:crazygames && npm run build:gamedistribution && npm run build:poki",
+    "build:local": "tsc --noEmit && vite build --mode localdev",
+    "build:gamepix": "tsc --noEmit && vite build --mode gamepix",
+    "build:crazygames": "tsc --noEmit && vite build --mode crazygames",
+    "build:gamedistribution": "tsc --noEmit && vite build --mode gamedistribution",
+    "build:poki": "tsc --noEmit && vite build --mode poki",
+    "preview": "vite preview --mode localdev",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "phaser": "4.2.1"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
+  }
+}
