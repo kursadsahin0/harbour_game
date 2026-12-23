@@ -13,7 +13,7 @@ export function originOf(key: string): { x: number; y: number } {
 }
 
 /**
- * Turns the pixel art into Phaser canvas textures. Called once from BootScene.
+ * Turns the pixel art into Phaser canvas textures. Called once from SplashScene (the first scene).
  * Everything is generated in code (no image files), so swapping in hand-painted
  * PNGs later only changes this module.
  */

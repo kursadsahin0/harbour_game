@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
-import { createHarborTextures, originOf, TEXTURE_KEYS } from '../assets/textures';
+import { originOf, TEXTURE_KEYS } from '../assets/textures';
 import { reportError } from '../core/errors';
 import type { GameServices } from '../core/services';
 import { getLanguage, t } from '../i18n';
 import { gameSettings } from '../settings/Settings';
+import { FullscreenButton, FULLSCREEN_BUTTON_SIZE } from '../ui/FullscreenButton';
 import { FILL, WOOD } from '../ui/uiTheme';
 import { REGISTRY_KEYS, SCENE_KEYS } from './keys';
+import { addTaglineText, addTitleText, drawDuskBackdrop, LAND, NIGHT, TITLE_FONT as FONT, TITLE_SEED, titleMetrics } from './titleBackdrop';
 
 /**
  * Title screen (P15). Creates the game textures, then shows a dusk scene of the harbor built from
@@ -15,15 +17,6 @@ import { REGISTRY_KEYS, SCENE_KEYS } from './keys';
  * pixel unit and rebuilt on resize, so it stays crisp in any window and in portrait.
  */
 
-/** Sky bands from the top down (dusk), then the sea bands from the horizon down. */
-const SKY = [0x141a33, 0x1c2242, 0x2a2a4f, 0x3f3157, 0x5c3a5a, 0x84475a, 0xb05a55, 0xd57a4f, 0xeca055] as const;
-const SEA = [0x2b4a5c, 0x234152, 0x1d3747, 0x172e3d, 0x112433] as const;
-const SUN = 0xffd27a;
-const SUN_CORE = 0xfff0c2;
-const GLITTER = [0xffd27a, 0xf3a85c, 0xfff0c2] as const;
-const LAND = 0x1a1424;
-const FONT = '"Trebuchet MS", system-ui, sans-serif';
-
 export class BootScene extends Phaser.Scene {
   private started = false;
   private faded = false;
@@ -31,6 +24,8 @@ export class BootScene extends Phaser.Scene {
   private hint?: Phaser.GameObjects.Text;
   private langButtons: Phaser.GameObjects.Container[] = [];
   private langPress = false;
+  private fsButton?: FullscreenButton;
+  private services?: GameServices;
 
   constructor() {
     super({ key: SCENE_KEYS.boot });
@@ -41,13 +36,16 @@ export class BootScene extends Phaser.Scene {
       reportError(new Error(`failed to load ${file.key}`), 'asset loading');
     });
 
-    // P11: the GamePix loading bar follows the real texture work (10–95 %); main.ts sent 0 and 10.
+    // The textures were made by the splash (SplashScene), which reported the loading progress.
     const services = this.registry.get(REGISTRY_KEYS.services) as GameServices | undefined;
-    createHarborTextures(this, (done) => services?.platform.reportLoading(10 + done * 85));
+    this.services = services;
 
     this.build();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.build, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.build, this));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.build, this);
+      this.fsButton?.destroy();
+    });
 
     // Ready to be shown: loaded() goes out once (it resolves even without a Player, so the game is
     // never blocked). The title waits for it before it takes a tap; gameplay starts in the harbor.
@@ -75,53 +73,16 @@ export class BootScene extends Phaser.Scene {
   private build(): void {
     this.tweens.killAll();
     this.time.removeAllEvents();
+    this.fsButton?.destroy();
     this.children.removeAll(true);
     this.langButtons = [];
 
     const W = this.scale.width;
     const H = this.scale.height;
-    // One art pixel = u screen pixels: the scene is designed for about 320 x 200.
-    const u = Math.max(1, Math.floor(Math.min(W / 320, H / 200)));
-    const horizon = Math.round(H * (H > W ? 0.5 : 0.6));
-
-    // Sky: stepped bands, the pixel-art way (no smooth gradient).
-    const g = this.add.graphics();
-    const skyBand = Math.ceil(horizon / SKY.length);
-    SKY.forEach((c, i) => g.fillStyle(c).fillRect(0, i * skyBand, W, skyBand + 1));
-
-    // Stars in the upper sky, each twinkling at its own pace.
-    const rnd = new Phaser.Math.RandomDataGenerator(['last-harbor-title']);
-    const stars = Math.round((W * horizon) / 9000);
-    for (let i = 0; i < stars; i++) {
-      const y = rnd.between(0, Math.round(horizon * 0.45));
-      const s = this.add.rectangle(rnd.between(0, W), y, u, u, 0xf5e9cc).setOrigin(0).setAlpha(rnd.realInRange(0.3, 0.9));
-      this.tweens.add({ targets: s, alpha: 0.1, duration: rnd.between(900, 2600), yoyo: true, repeat: -1, delay: rnd.between(0, 2000) });
-    }
-
-    // The setting sun, half under the horizon, with dark bands across it.
-    const sunX = Math.round(W * 0.34);
-    const sunR = 18 * u;
-    g.fillStyle(SUN).fillCircle(sunX, horizon, sunR);
-    g.fillStyle(SUN_CORE).fillCircle(sunX, horizon, sunR - 4 * u);
-    for (let k = 1; k <= 3; k++) g.fillStyle(SKY[SKY.length - 1 - k]).fillRect(sunX - sunR, horizon - k * 5 * u, sunR * 2, u);
-
-    // Sea bands, darker towards the viewer.
-    const seaBand = Math.ceil((H - horizon) / SEA.length);
-    SEA.forEach((c, i) => g.fillStyle(c).fillRect(0, horizon + i * seaBand, W, seaBand + 1));
-    g.fillStyle(0xf3a85c, 0.6).fillRect(0, horizon, W, u);
-
-    // The sun's glitter on the water: short dashes that come and go under the sun.
-    for (let i = 0; i < 26; i++) {
-      const depth = rnd.realInRange(0, 1);
-      const y = horizon + 2 * u + Math.round(depth * (H - horizon) * 0.7);
-      const spread = sunR * (0.6 + depth * 1.6);
-      const len = Math.round((3 + depth * 9) * u);
-      const d = this.add
-        .rectangle(sunX + rnd.realInRange(-spread, spread), y, len, u, rnd.pick([...GLITTER]))
-        .setOrigin(0.5, 0)
-        .setAlpha(0);
-      this.tweens.add({ targets: d, alpha: rnd.realInRange(0.5, 0.95), duration: rnd.between(500, 1300), yoyo: true, repeat: -1, delay: rnd.between(0, 1800) });
-    }
+    // Sky, stars, sun and sea, shared with the splash (titleBackdrop.ts): the same seed puts the
+    // stars where the splash had them.
+    const rnd = new Phaser.Math.RandomDataGenerator([TITLE_SEED]);
+    const { g, u, horizon } = drawDuskBackdrop(this, W, H, rnd);
 
     // A dark headland on the right with the restored lighthouse on it.
     const landW = Math.round(Math.max(W * 0.34, 110 * u));
@@ -160,30 +121,10 @@ export class BootScene extends Phaser.Scene {
 
     // Title, tagline and the start hint, centred in the upper part of the sky.
     const cx = Math.round(W / 2);
-    const titleSize = Math.max(30, Math.min(26 * u, Math.round(W / 8.5)));
-    const titleY = Math.round(horizon * 0.36);
-    const title = this.add
-      .text(cx, titleY, 'LAST HARBOR', {
-        fontFamily: FONT,
-        fontSize: `${titleSize}px`,
-        fontStyle: 'bold',
-        color: '#f6e8c6',
-        stroke: '#24140a',
-        strokeThickness: Math.max(4, Math.round(titleSize / 9)),
-        shadow: { offsetX: 0, offsetY: Math.max(3, Math.round(titleSize / 12)), color: '#0b0a18', blur: 0, fill: true, stroke: true },
-      })
-      .setOrigin(0.5)
-      .setLetterSpacing(Math.round(titleSize / 10));
+    const { size: titleSize, y: titleY } = titleMetrics(W, horizon, u);
+    const title = addTitleText(this, cx, titleY, titleSize);
     this.tweens.add({ targets: title, y: titleY - 2, duration: 2400, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
-    this.add
-      .text(cx, titleY + Math.round(titleSize * 0.85), t('Unutulmuş limanı yeniden canlandır'), {
-        fontFamily: FONT,
-        fontSize: `${Math.max(13, Math.round(titleSize * 0.3))}px`,
-        color: '#f3c98a',
-        stroke: '#24140a',
-        strokeThickness: 3,
-      })
-      .setOrigin(0.5);
+    addTaglineText(this, cx, titleY + Math.round(titleSize * 0.85), titleSize, t('Unutulmuş limanı yeniden canlandır'));
 
     // The start hint on a small wooden plaque that breathes.
     const hintY = Math.round(H - Math.max(56, (H - horizon) * 0.32));
@@ -228,6 +169,16 @@ export class BootScene extends Phaser.Scene {
       this.langButtons.push(btn);
     });
 
+    // Fullscreen on and off, left of the language switch (hidden where unavailable). Its press
+    // sets the same flag as the language buttons, so the tap does not also start the game.
+    const fullscreen = this.services?.fullscreen;
+    if (fullscreen) {
+      this.fsButton = new FullscreenButton(this, fullscreen, 10, () => {
+        this.langPress = true;
+      });
+      this.fsButton.place(W - 12 - 2 * (bw + 6), 12 + bh / 2 - FULLSCREEN_BUTTON_SIZE / 2, true);
+    }
+
     // Small print at the bottom.
     this.add
       .text(cx, H - 10, '© LAST HARBOR', { fontFamily: FONT, fontSize: '11px', color: '#8fa3b5' })
@@ -238,7 +189,7 @@ export class BootScene extends Phaser.Scene {
     // camera fadeIn kept dimming the scene (seen in the browser).
     if (!this.faded) {
       this.faded = true;
-      const cover = this.add.rectangle(0, 0, W, H, 0x080812).setOrigin(0).setDepth(1000);
+      const cover = this.add.rectangle(0, 0, W, H, NIGHT).setOrigin(0).setDepth(1000);
       this.tweens.add({ targets: cover, alpha: 0, duration: 500, onComplete: () => cover.destroy() });
     }
   }
@@ -267,8 +218,10 @@ export class BootScene extends Phaser.Scene {
   private start(): void {
     if (this.started || !this.ready) return;
     this.started = true;
+    // Phones and tablets go fullscreen with this tap, the first time (core/fullscreen.ts).
+    this.services?.fullscreen?.enterOnStart();
     this.scale.off(Phaser.Scale.Events.RESIZE, this.build, this);
-    const cover = this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x080812).setOrigin(0).setDepth(1000).setAlpha(0);
+    const cover = this.add.rectangle(0, 0, this.scale.width, this.scale.height, NIGHT).setOrigin(0).setDepth(1000).setAlpha(0);
     this.tweens.add({ targets: cover, alpha: 1, duration: 300, onComplete: () => this.scene.start(SCENE_KEYS.harbor) });
   }
 }

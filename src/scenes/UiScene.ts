@@ -35,6 +35,8 @@ import { REGISTRY_KEYS, SCENE_KEYS } from './keys';
 import type { Expansion } from '../systems/ext/Expansion';
 import { ExtView } from '../ui/ExtView';
 import { ExtHud } from '../ui/ExtHud';
+import { FullscreenButton } from '../ui/FullscreenButton';
+import type { GameServices } from '../core/services';
 import type { ScreenDeps } from '../ui/extScreens';
 import { gameSettings } from '../settings/Settings';
 import { gameAudio } from '../audio/AudioEngine';
@@ -173,6 +175,10 @@ export class UiScene extends Phaser.Scene {
           )
         : null;
     const extHud = ext ? new ExtHud(this, ext, controls?.isTouchEnabled ?? false) : null;
+    // Fullscreen on and off, under the journal button (core/fullscreen.ts; hidden where unavailable).
+    const fullscreen = (this.registry.get(REGISTRY_KEYS.services) as GameServices | undefined)?.fullscreen;
+    const fsButton = fullscreen ? new FullscreenButton(this, fullscreen, 100) : null;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => fsButton?.destroy());
     // Clock and weather (P10): a pill at the top between the quest tracker and the depot counter,
     // and rain over the map (fewer drops on touch devices).
     const worldTime = this.registry.get(REGISTRY_KEYS.time) as WorldTime | undefined;
@@ -214,7 +220,10 @@ export class UiScene extends Phaser.Scene {
       fleetLabel.setVisible(line !== '').setPosition(this.scale.width - 12 - PLATE_PAD_X, fleetTop + PLATE_PAD_Y);
       const fleetBox = plateAround(fleetLabel);
       seaMap?.update(line !== '' ? fleetBox.y + fleetBox.h + 6 : fleetTop);
-      extHud?.update((seaMap?.buttonBottom ?? fleetTop) + 6, !(extView?.isShown ?? false) && !(seaMap?.isShown ?? false));
+      const columnTop = (seaMap?.buttonBottom ?? fleetTop) + 6;
+      const columnFree = !(extView?.isShown ?? false) && !(seaMap?.isShown ?? false);
+      extHud?.update(columnTop, columnFree);
+      fsButton?.place(this.scale.width - 12, extHud ? columnTop + 44 + 6 : columnTop, columnFree);
       const label = inventory ? `Depo: ${inventory.usedUnits}/${inventory.capacity}` : '';
       if (catchLabel.text !== label) {
         catchLabel.setText(label);

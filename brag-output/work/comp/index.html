@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #0b2a33; }
+  #stage { position: absolute; inset: 0; overflow: hidden; }
+  #clip { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; image-rendering: pixelated; transform-origin: 0 0; }
+  #shade { position: absolute; inset: 0; pointer-events: none; }
+  #dip { position: absolute; inset: 0; background: #0b2a33; opacity: 0; }
+  .cap { position: absolute; left: 50%; transform: translateX(-50%); width: 800px; text-align: center; font-family: "Trebuchet MS", system-ui, sans-serif; font-weight: bold; color: #f6e8c6; display: none; }
+  .plate { display: inline-block; background: #5a3a1e; border: 6px solid #2b1a0c; box-shadow: inset 0 4px 0 #7a5230, inset 0 -6px 0 #3f2712, 0 14px 0 rgba(0,0,0,.35); border-radius: 6px; padding: 26px 40px 30px; }
+  .big { font-size: 74px; line-height: 1.12; letter-spacing: .5px; text-shadow: 0 5px 0 #1b130c; }
+  .mid { font-size: 58px; line-height: 1.18; text-shadow: 0 4px 0 #1b130c; }
+  .gold { color: #ffd76a; }
+  .free { text-shadow: 0 0 2px #1b130c, 0 6px 0 #1b130c, 0 0 30px rgba(0,0,0,.6); }
+  .quote { font-style: italic; }
+  .who { display: block; font-size: 34px; color: #d2bd92; font-style: normal; margin-top: 14px; letter-spacing: 1px; }
+  #end { position: absolute; inset: 0; display: none; }
+  #end .logo { position: absolute; top: 560px; width: 100%; text-align: center; font-family: "Trebuchet MS", sans-serif; font-weight: bold; font-size: 150px; letter-spacing: 6px; color: #f6e8c6; text-shadow: 0 10px 0 #1b130c, 0 0 60px rgba(255,215,106,.25); }
+  #end .tag { position: absolute; top: 790px; width: 100%; text-align: center; font-family: "Trebuchet MS", sans-serif; font-size: 54px; color: #ffd76a; text-shadow: 0 4px 0 #1b130c; }
+  #end .cta { position: absolute; top: 1010px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: "Trebuchet MS", sans-serif; font-weight: bold; font-size: 46px; color: #f6e8c6; }
+  #end .sub { position: absolute; top: 1170px; width: 100%; text-align: center; font-family: "Trebuchet MS", sans-serif; font-size: 36px; color: #d2bd92; letter-spacing: 2px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="clip" />
+  <div id="shade"></div>
+  <div class="cap" id="c1" style="top:1180px"><span class="big free">Dedenden sana<br>bir liman kaldı.</span></div>
+  <div class="cap" id="c2" style="top:330px"><span class="plate mid">Fener sönmüş.<br><span class="gold">İskele çürümüş.</span></span></div>
+  <div class="cap" id="c3" style="top:300px"><span class="plate mid quote">“Deden bu iskeleden hiç eli boş dönmezdi.”<span class="who">— YAŞLI TOBIAS</span></span></div>
+  <div class="cap" id="c4" style="top:300px"><span class="plate mid">Oltanı at.<br><span class="gold">Zamanlamanı tuttur.</span></span></div>
+  <div class="cap" id="c4b" style="top:330px"><span class="big gold free">Mükemmel vuruş!</span></div>
+  <div class="cap" id="c4c" style="top:300px"><span class="plate mid">Yakalandı:<br><span class="gold">Sardalya · 18 cm</span></span></div>
+  <div class="cap" id="c5" style="top:300px"><span class="plate mid">Filonu kur.<br><span class="gold">Limanı büyüt.</span></span></div>
+  <div class="cap" id="c6" style="top:1300px"><span class="plate big">Fener yeniden <span class="gold">yanıyor.</span></span></div>
+  <div id="end">
+    <div class="logo">LAST HARBOR</div>
+    <div class="tag">Unutulmuş limanı yeniden canlandır</div>
+    <div class="cta"><span class="plate">Tarayıcında oyna</span></div>
+    <div class="sub">MOBİL · MASAÜSTÜ</div>
+  </div>
+  <div id="dip"></div>
+</div>
+<script>
+const FPS = 30, B = 0.625;
+// scene: [start, end, clip, firstFrame, lastFrame, zoom spec]
+const SC = [
+  { s: 0,      e: 4*B,  clip: 'title',  f0: 0,  f1: 74,  z: (u) => ({ k: 1 + 0.12 * u, cx: 900, cy: 840, px: 900, py: 840 }) },
+  { s: 4*B,    e: 8*B,  clip: 'fresh',  f0: 10, f1: 101, z: () => ({ k: 1, cx: 540, cy: 960 }) },
+  { s: 8*B,    e: 12*B, clip: 'tobias', f0: 4,  f1: 79,  z: () => ({ k: 1, cx: 540, cy: 960 }) },
+  { s: 12*B,   e: 20*B, clip: 'fish',   f0: 6,  f1: 170, z: (u) => ({ k: 1.5, cx: 470, cy: 1000 }) },
+  { s: 20*B,   e: 25*B, clip: 'after',  f0: 38, f1: 131, z: () => ({ k: 1, cx: 540, cy: 960 }) },
+  { s: 25*B,   e: 30*B, clip: 'night',  f0: 20, f1: 113, z: (u) => ({ k: 1.5 - 0.1 * u, cx: 486, cy: 480, px: 540, py: 760 }) },
+  { s: 30*B,   e: 34*B, clip: 'night',  f0: 100, f1: 125, z: (u) => ({ k: 1.4 - 0.04 * u, cx: 486, cy: 480, px: 540, py: 760 }), end: true },
+];
+// captions: [id, in, out]
+const CAPS = [
+  ['c1', 0.25, 2.35], ['c2', 2.62, 4.85], ['c3', 5.1, 7.35], ['c4', 7.62, 9.0],
+  ['c4b', 9.57, 10.95], ['c4c', 11.05, 12.35], ['c5', 12.62, 15.47], ['c6', 16.1, 18.6],
+];
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const easeOut = (u) => 1 - Math.pow(1 - u, 3);
+const pad = (n) => String(n).padStart(4, '0');
+
+window.render = async (t) => {
+  const sc = SC.find((x) => t >= x.s && t < x.e) || SC[SC.length - 1];
+  const u = clamp((t - sc.s) / (sc.e - sc.s));
+  const fi = Math.min(sc.f1, sc.f0 + Math.floor((t - sc.s) * FPS));
+  const img = document.getElementById('clip');
+  const src = `../cap/${sc.clip}/${pad(fi)}.png`;
+  if (!img.src.endsWith(src.slice(2))) { img.src = src; await img.decode(); }
+  // camera: zoom k about (cx, cy), plus a small punch-in at each cut
+  const z = sc.z(u);
+  const punch = 1 + 0.035 * (1 - easeOut(clamp((t - sc.s) / 0.3)));
+  const k = z.k * punch;
+  const px = z.px ?? z.cx, py = z.py ?? z.cy;
+  const tx = clamp(px - z.cx * k, 1080 - 1080 * k, 0), ty = clamp(py - z.cy * k, 1920 - 1920 * k, 0);
+  img.style.transform = `translate(${tx}px, ${ty}px) scale(${k})`;
+  // shade: darken top band for plates, darker overall on end card
+  const sh = document.getElementById('shade');
+  sh.style.background = sc.end
+    ? `rgba(8,24,30,${0.45 + 0.25 * easeOut(clamp(u * 3))})`
+    : sc.clip === 'title'
+      ? 'linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(5,20,26,.55) 75%, rgba(5,20,26,.2) 100%)'
+      : 'linear-gradient(180deg, rgba(5,20,26,.55) 0%, rgba(5,20,26,.15) 38%, rgba(0,0,0,0) 55%)';
+  // dip to dark around each cut (out 4 frames, in 4 frames)
+  let dip = 0;
+  for (const x of SC) { const d = t - x.s; if (x.s > 0 && d > -0.13 && d < 0.13) dip = Math.max(dip, 1 - Math.abs(d) / 0.13); }
+  document.getElementById('dip').style.opacity = (dip * 0.85).toFixed(3);
+  // captions: rise + fade in over 0.25s, fade out over 0.15s
+  for (const [id, a, b] of CAPS) {
+    const el = document.getElementById(id);
+    if (t < a || t > b) { el.style.display = 'none'; continue; }
+    el.style.display = 'block';
+    const i = easeOut(clamp((t - a) / 0.25)), o = clamp((b - t) / 0.15);
+    const pop = id === 'c4b' ? 0.7 + 0.3 * easeOut(clamp((t - a) / 0.18)) + 0.06 * Math.sin(clamp((t - a) / 0.3) * Math.PI) : 1;
+    el.style.opacity = Math.min(i, o).toFixed(3);
+    el.style.transform = `translateX(-50%) translateY(${(1 - i) * 40}px) scale(${pop})`;
+  }
+  // end card
+  const end = document.getElementById('end');
+  if (sc.end) {
+    end.style.display = 'block';
+    const l = easeOut(clamp((t - sc.s - 0.1) / 0.35)), g = easeOut(clamp((t - sc.s - 0.45) / 0.3)), c = easeOut(clamp((t - sc.s - 0.8) / 0.3));
+    end.querySelector('.logo').style.cssText += `;opacity:${l};transform:scale(${0.9 + 0.1 * l})`;
+    end.querySelector('.tag').style.opacity = g; end.querySelector('.sub').style.opacity = c;
+    end.querySelector('.cta').style.cssText += `;opacity:${c};transform:translateX(-50%) translateY(${(1 - c) * 30}px)`;
+  } else end.style.display = 'none';
+  return sc.clip + ':' + fi;
+};
+</script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 /** Scene keys in one place, so scenes do not hard-code each other's strings. */
 export const SCENE_KEYS = {
+  splash: 'splash',
   boot: 'boot',
   harbor: 'harbor',
   ui: 'ui',

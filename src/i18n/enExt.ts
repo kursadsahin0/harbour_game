@@ -6,6 +6,7 @@ export const EN_EXT: Readonly<Record<string, string>> = {
   'Başlamak için dokun ya da tıkla': 'Tap or click to start',
   'Yükleniyor…': 'Loading…',
   'Unutulmuş limanı yeniden canlandır': 'Bring the forgotten harbor back to life',
+  'Bir liman hikâyesi': 'A harbor story',
   'Cihazını yan çevir': 'Turn your device sideways',
   'LAST HARBOR yalnızca yatay oynanır.': 'LAST HARBOR is played in landscape only.',
   'LAST HARBOR başlatılamadı.': 'LAST HARBOR could not start.',

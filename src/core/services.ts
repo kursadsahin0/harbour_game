@@ -1,3 +1,4 @@
+import type { Fullscreen } from './fullscreen';
 import type { PlatformAdapter } from '../platform/PlatformAdapter';
 import type { PauseController } from '../platform/PauseController';
 import type { LoadOutcome, SaveManager } from '../save/SaveManager';
@@ -13,4 +14,6 @@ export interface GameServices {
   readonly saves: SaveManager;
   /** What the save manager found at startup. Read once by the harbor scene. */
   readonly loaded: LoadOutcome;
+  /** Fullscreen on request and on the title's start tap (core/fullscreen.ts). */
+  readonly fullscreen?: Fullscreen;
 }

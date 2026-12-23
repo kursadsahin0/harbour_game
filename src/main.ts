@@ -13,6 +13,7 @@ import { scenes } from './scenes';
 import { REGISTRY_KEYS } from './scenes/keys';
 import { createGameWorld } from './systems/GameWorld';
 import { installOrientationGate, landscapeOnly } from './core/orientationGate';
+import { Fullscreen, type OrientationLock } from './core/fullscreen';
 import { t } from './i18n';
 
 installGlobalErrorHandlers(window);
@@ -67,7 +68,16 @@ platform.reportLoading(10);
 
 try {
   const game = createGame('game', scenes);
-  const services: GameServices = { platform, pause, saves, loaded };
+  const coarse = window.matchMedia('(pointer: coarse)');
+  const fullscreen = new Fullscreen({
+    doc: document,
+    target: PLATFORM_TARGET,
+    coarsePointer: () => coarse.matches,
+    landscape: landscapeOnly(PLATFORM_TARGET),
+    orientation: screen.orientation as OrientationLock | undefined,
+    log: warn,
+  });
+  const services: GameServices = { platform, pause, saves, loaded, fullscreen };
   game.registry.set(REGISTRY_KEYS.services, services);
   installTextTranslation(game);
   bindPlatformPause(game, pause);

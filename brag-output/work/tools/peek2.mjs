@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core';
+const [w,h]=[Number(process.argv[2]),Number(process.argv[3])]; const tag=process.argv[4];
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal'] });
+const page = await browser.newPage({ viewport: { width: w, height: h } });
+await page.goto('http://localhost:5199/'); await page.waitForTimeout(5000);
+await page.screenshot({ path: `../${tag}-a.png` });
+await page.mouse.click(w/2, h*0.85); await page.waitForTimeout(5000);
+await page.screenshot({ path: `../${tag}-b.png` });
+await page.mouse.click(w/2, h/2); await page.waitForTimeout(3000);
+await page.screenshot({ path: `../${tag}-c.png` });
+console.log(await page.evaluate(() => Object.keys(window.harborDev || {}).join(',')));
+await browser.close();

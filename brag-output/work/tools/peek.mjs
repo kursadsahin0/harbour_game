@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const [w, h, out, wait] = [Number(process.argv[2] || 1920), Number(process.argv[3] || 1080), process.argv[4] || 'peek.png', Number(process.argv[5] || 6000)];
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
+const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+page.on('console', (m) => { if (m.type() === 'error') console.log('console:', m.text()); });
+await page.goto('http://localhost:5199/', { waitUntil: 'load' });
+await page.waitForTimeout(wait);
+await page.screenshot({ path: out });
+console.log(await page.evaluate(() => Object.keys(window.harborDev || {}).join(',')));
+await browser.close();
