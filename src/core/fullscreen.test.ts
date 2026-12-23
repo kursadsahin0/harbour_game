@@ -113,4 +113,16 @@ describe('fullscreen', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(log).toHaveBeenCalledWith('fullscreen refused', expect.any(Error));
   });
+
+  it('on iPhone Safari (no fullscreen) the local build offers the home-screen tip instead', () => {
+    const iphone = fakeDoc({ enabled: false }).doc;
+    expect(make({ doc: iphone, standalone: false }).homeScreenTip).toBe(true);
+    expect(make({ doc: iphone, standalone: false }).offered).toBe(true);
+    // Already opened from the home screen, or a portal build (no web app there), or not iOS.
+    expect(make({ doc: iphone, standalone: true }).offered).toBe(false);
+    expect(make({ doc: iphone, standalone: false, target: 'poki' }).offered).toBe(false);
+    expect(make({ doc: iphone }).offered).toBe(false);
+    // iPad Safari has real fullscreen: no tip.
+    expect(make({ doc: fakeDoc().doc, standalone: false }).homeScreenTip).toBe(false);
+  });
 });

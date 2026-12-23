@@ -75,6 +75,7 @@ try {
     coarsePointer: () => coarse.matches,
     landscape: landscapeOnly(PLATFORM_TARGET),
     orientation: screen.orientation as OrientationLock | undefined,
+    standalone: (navigator as Navigator & { standalone?: boolean }).standalone,
     log: warn,
   });
   const services: GameServices = { platform, pause, saves, loaded, fullscreen };

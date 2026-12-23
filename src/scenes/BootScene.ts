@@ -169,7 +169,8 @@ export class BootScene extends Phaser.Scene {
       this.langButtons.push(btn);
     });
 
-    // Fullscreen on and off, left of the language switch (hidden where unavailable). Its press
+    // Fullscreen on and off, left of the language switch (on iPhone: the home-screen tip; hidden
+    // where neither is possible). Its press
     // sets the same flag as the language buttons, so the tap does not also start the game.
     const fullscreen = this.services?.fullscreen;
     if (fullscreen) {

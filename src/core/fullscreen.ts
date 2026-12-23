@@ -1,3 +1,4 @@
+import { hasWebApp } from '../platform/webApp';
 import type { PlatformTarget } from '../platform/targets/types';
 
 /**
@@ -12,7 +13,10 @@ import type { PlatformTarget } from '../platform/targets/types';
  * - Not on CrazyGames: its rules forbid an in-game fullscreen button; the portal has its own
  *   (P14.1 report, CrazyGames row "Tam ekran"). In any other portal iframe without
  *   `allow="fullscreen"` the browser reports it as unavailable and the button stays hidden.
- * - iPhone Safari has no fullscreen for a page (iPad and Android do): there it is unavailable too.
+ * - iPhone Safari has no fullscreen for a page (iPad and Android do). In the local (Netlify) build
+ *   the button stays there and explains "Add to Home Screen" instead (`homeScreenTip`): opened
+ *   from its icon the game runs as a fullscreen-like web app (platform/webApp.ts). Inside that
+ *   app (`navigator.standalone`) there is nothing left to offer, so the button is hidden.
  * - In fullscreen a landscape-only build (D-P15-18) also asks to lock the screen to landscape;
  *   browsers allow that only in fullscreen, and a refusal is ignored (the card still guards).
  */
@@ -52,6 +56,8 @@ export interface FullscreenEnv {
   /** Lock to landscape in fullscreen (D-P15-18 builds). */
   readonly landscape: boolean;
   readonly orientation?: OrientationLock;
+  /** iOS Safari's `navigator.standalone`: false in the browser, true in a home-screen app, else undefined. */
+  readonly standalone?: boolean;
   readonly log?: (message: string, error?: unknown) => void;
 }
 
@@ -67,6 +73,20 @@ export class Fullscreen {
     const el = d.documentElement;
     const can = d.fullscreenEnabled ?? d.webkitFullscreenEnabled ?? false;
     return can && (typeof el.requestFullscreen === 'function' || typeof el.webkitRequestFullscreen === 'function');
+  }
+
+  /**
+   * True when the browser cannot go fullscreen but adding the game to the home screen can: iPhone
+   * Safari (it alone has `navigator.standalone`, false outside a home-screen app) in a build that
+   * ships the web app.
+   */
+  get homeScreenTip(): boolean {
+    return !this.available && this.env.standalone === false && hasWebApp(this.env.target);
+  }
+
+  /** Whether a fullscreen button has anything to do here (fullscreen itself, or the tip). */
+  get offered(): boolean {
+    return this.available || this.homeScreenTip;
   }
 
   get active(): boolean {

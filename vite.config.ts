@@ -1,6 +1,10 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { isGdGameId, PLATFORM_SDK_MARKER, platformSdkTags, type SdkTagOptions } from './src/platform/targets/sdkTags.ts';
 import { isPlatformTarget, type PlatformTarget } from './src/platform/targets/types.ts';
+import { deflateSync } from 'node:zlib';
+import { renderAppIcon } from './src/platform/appIcon.ts';
+import { encodePng } from './src/platform/png.ts';
+import { hasWebApp, WEB_APP_FILES, WEB_APP_ICONS, WEB_APP_MARKER, webAppManifest, webAppTags } from './src/platform/webApp.ts';
 
 /**
  * One build per platform (P12.1, P15): `vite build --mode localdev|gamepix|crazygames|gamedistribution|poki`
@@ -39,6 +43,46 @@ function platformSdkHtml(target: PlatformTarget, options: SdkTagOptions): Plugin
   };
 }
 
+/**
+ * Home-screen web app (src/platform/webApp.ts), local build only: the index.html tags, and the
+ * manifest and icons, painted from the game's own lighthouse sprite. Emitted into the build and
+ * served by the dev server, so nothing binary is kept in the repository.
+ */
+function webAppHtml(target: PlatformTarget): Plugin {
+  let files: Map<string, Uint8Array | string> | null = null;
+  const all = (): Map<string, Uint8Array | string> => {
+    if (!files) {
+      files = new Map<string, Uint8Array | string>([[WEB_APP_FILES.manifest, JSON.stringify(webAppManifest(), null, 2)]]);
+      for (const [file, px] of WEB_APP_ICONS) files.set(file, encodePng(px, px, renderAppIcon(px), (raw) => deflateSync(raw)));
+    }
+    return files;
+  };
+  return {
+    name: 'last-harbor:web-app',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        if (!html.includes(WEB_APP_MARKER)) throw new Error(`index.html has no ${WEB_APP_MARKER} marker`);
+        return html.replace(WEB_APP_MARKER, webAppTags(target));
+      },
+    },
+    configureServer(server) {
+      if (!hasWebApp(target)) return;
+      server.middlewares.use((req, res, next) => {
+        const path = ((req as { url?: string }).url ?? '').split('?')[0].replace(/^\//, '');
+        const body = all().get(path);
+        if (body === undefined) return next();
+        res.setHeader('Content-Type', path.endsWith('.png') ? 'image/png' : 'application/manifest+json');
+        res.end(body);
+      });
+    },
+    generateBundle() {
+      if (!hasWebApp(target)) return;
+      for (const [fileName, source] of all()) this.emitFile({ type: 'asset', fileName, source });
+    },
+  };
+}
+
 export default defineConfig(({ mode, command }) => {
   const target = targetOf(mode, command);
   // loadEnv with an empty prefix also returns the shell's variables (GD_GAME_ID=… npm run …).
@@ -49,7 +93,7 @@ export default defineConfig(({ mode, command }) => {
   }
   return {
     base: './',
-    plugins: [platformSdkHtml(target, { gdGameId })],
+    plugins: [platformSdkHtml(target, { gdGameId }), webAppHtml(target)],
     resolve: {
       alias: {
         '@platform-target': decodeURIComponent(new URL(`./src/platform/targets/${target}.ts`, import.meta.url).pathname),
