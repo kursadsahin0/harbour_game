@@ -42,11 +42,19 @@ export interface TobiasScreen {
   readonly title: string | null;
   readonly status: string | null;
   readonly description: string | null;
+  /** Directions while the quest is still to do, in the free second objective row. */
+  readonly howTo: string | null;
   readonly objectives: readonly ObjectiveLine[];
   readonly reward: string | null;
   readonly unlock: string | null;
   readonly button: string;
   readonly action: TobiasAction;
+}
+
+/** The quest's directions, until its objective is done. */
+export function howToLine(view: StoryQuestView): string | null {
+  const todo = view.status === 'available' || view.status === 'in-progress';
+  return todo && view.def.objectives.length === 1 ? (view.def.howToTr ?? null) : null;
 }
 
 /** What Tobias says and offers for the current story quest. */
@@ -57,6 +65,7 @@ export function tobiasScreen(view: StoryQuestView | null): TobiasScreen {
       title: null,
       status: null,
       description: null,
+      howTo: null,
       objectives: [],
       reward: null,
       unlock: null,
@@ -70,6 +79,7 @@ export function tobiasScreen(view: StoryQuestView | null): TobiasScreen {
     title: `${def.step}. ${def.titleTr}`,
     status: QUEST_STATUS_TR[view.status],
     description: def.descTr,
+    howTo: howToLine(view),
     objectives,
     reward: `Ödül: ${rewardText(def.reward)}`,
     unlock: def.unlockTr ? `Açılır: ${def.unlockTr}` : null,

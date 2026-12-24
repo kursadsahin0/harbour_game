@@ -21,6 +21,7 @@
 Quest {
   id, type: 'story'|'daily'|'order',
   titleKey, descKey,               // i18n
+  howToKey?,                       // isteğe bağlı adım adım yönerge (tek hedefli görevler; ör. Depo Lazım)
   giver: NpcId,
   objective: { kind: 'catch'|'sell'|'sellAt'|'earn'|'build'|'buy'|'trip'|'reachLevel'|'deliver'|'hire'|'upgrade',
                target?: Id, amount: number, filter?: {...} },

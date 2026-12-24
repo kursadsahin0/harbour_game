@@ -120,7 +120,26 @@ GDD 03 §5.2 değerleriyle aynı. Usta Olta, Faz 2'den alınarak üretime bağla
 
 ## 21.7 Görevler
 - **Ana hikâye:** mevcut 14 adım değişmez.
-- **Karakter zincirleri:** 7 zincir × 3 adım.
+- **Karakter zincirleri:** 7 zincir, 34 adım: Tobias 4; Mira, Pell, Ferro, Nell, Bram ve Corvin 5'er. İlk 3 adım değişmez; 4. ve 5. adımlar önceki adım teslim edilince açılır:
+
+| Adım | Görev | Hedef | Ödül |
+|---|---|---|---|
+| Tobias 4 | Ay ışığında | 1 Ay Pullu Mercan yakala | 250 ₵, 20 ★ |
+| Mira 4 | Bereketli hafta | Tezgâhta 100 balık sat | 250 ₵, 15 ★ |
+| Mira 5 | Mira'nın sofrası | 6 Çipura teslim et | 300 ₵, 25 ★ |
+| Pell 4 | Sabır dersi | Oltayla 40 balık tut | 120 ₵, 10 ★ |
+| Pell 5 | Pell denize açılıyor | 8 Kereste + 4 Halat teslim et | 25 ★, 2 Tamir Kiti |
+| Ferro 4 | Yedekli çalış | 3 Tamir Kiti üret | 150 ₵, 10 ★, 6 Hurda Metal |
+| Ferro 5 | Ustalık eseri | 1 Pirinç Pervane üret | 600 ₵, 35 ★ |
+| Nell 4 | Küçük müze | 8 Deniz Kabuğu + 2 Cam Şamandıra teslim et | 200 ₵, 15 ★ |
+| Nell 5 | İnci pullu | 1 İnci Orfozu yakala | 350 ₵, 30 ★, Lüks Yem |
+| Bram 4 | Derindeki fener | 2 Fener Balığı yakala | 220 ₵, 20 ★ |
+| Bram 5 | Soğuk suların kaptanı | Crowhead'de 30 balık tut | 300 ₵, 30 ★, 6 Buz |
+| Corvin 4 | Büyük defter | Ticarette 1.500 ₵ satış | 250 ₵, 20 ★ |
+| Corvin 5 | Dumanlı lezzet | 8 parti tütsüle | 500 ₵, 35 ★, 6 Teneke |
+
+- Her yeni adım ayrıca +10 ilişki verir. Yeni adımlarda tükenen hedef (keşif noktası, batık, tekne yükseltmesi) kullanılmaz; böylece her şeyi önceden yapmış oyuncu kilitlenmez.
+- **Tek seferlik görev toplamı: 50** (14 hikâye + 34 karakter + 2 gizli).
 - **Gizli görev:** "Şişedeki Mektup". Bir keşif noktasında başlar ve hazineye götürür.
 - **Yeni hedef türleri:**
   - `catchSpecies`, `catchRegion`, `discoverPoi`, `salvage`, `craft`, `process`;

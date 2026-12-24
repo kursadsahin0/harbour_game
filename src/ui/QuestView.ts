@@ -6,7 +6,7 @@ import { rewardTxId, type AdService } from '../platform/AdService';
 import type { Rect } from './depotLayout';
 import { formatCoins } from './format';
 import { questPanelLayout, trackerLayout } from './questLayout';
-import { dailyRow, objectiveLine, rewardText, trackerLines } from './questText';
+import { howToLine, dailyRow, objectiveLine, rewardText, trackerLines } from './questText';
 import { KIT, ScreenKit } from './screenKit';
 import { drawBar, drawButton, drawWoodFrame, INK } from './uiTheme';
 
@@ -190,6 +190,8 @@ export class QuestView {
       kit.text(x + w, y, line.count, 11, line.done ? KIT.good : KIT.soft).setOrigin(1, 0);
       kit.bar({ x, y: y + 15, w, h: 5 }, view.status === 'available' || view.status === 'locked' ? 0 : line.fraction, line.done);
     });
+    const howTo = howToLine(view);
+    if (howTo) kit.text(x, r.y + 104, howTo, 11, KIT.text).setWordWrapWidth(w);
     kit.text(x, r.y + r.h - 46, `Ödül: ${rewardText(def.reward)}`, 12, KIT.gold);
     const where =
       view.status === 'available'

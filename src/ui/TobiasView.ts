@@ -144,6 +144,10 @@ export class TobiasView {
         kit.text(r.x + r.w, r.y, o.count, 11, o.done ? KIT.good : KIT.soft).setOrigin(1, 0);
         kit.bar({ x: r.x, y: r.y + 15, w: r.w, h: 5 }, o.fraction, o.done);
       });
+      if (s.howTo) {
+        const r = L.objectives[1];
+        kit.text(r.x, r.y, s.howTo, 11, KIT.text).setWordWrapWidth(r.w);
+      }
       if (s.reward) kit.text(L.reward.x, L.reward.y, s.reward, 12, KIT.gold);
       if (s.unlock) kit.text(L.unlock.x, L.unlock.y, s.unlock, 11, KIT.soft);
     }

@@ -92,7 +92,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   A('process-25', 'crafting', 'batchesProcessed', 25, 'Tesis Müdürü', 'Plant Manager', '25 parti işle.', 'Process 25 batches.', 8),
   A('rod-master', 'crafting', 'rodTier', 3, 'Usta Olta', 'Master Rod', 'Usta Oltası’nı üret.', 'Craft the Master Rod.', 20),
   A('quests-6', 'people', 'sideStepsDone', 6, 'Yardımsever', 'Helping Hand', '6 karakter görevi adımı tamamla.', 'Complete 6 character quest steps.', 8),
-  A('quests-21', 'people', 'sideStepsDone', 21, 'Herkesin Dostu', 'Everyone’s Friend', 'Bütün karakter görevlerini tamamla.', 'Complete every character quest.', 30),
+  // The id is kept from the 21-step version: it is written in saves.
+  A('quests-21', 'people', 'sideStepsDone', 34, 'Herkesin Dostu', 'Everyone’s Friend', 'Bütün karakter görevlerini tamamla.', 'Complete every character quest.', 30),
   A('friend-80', 'people', 'bestRelation', 80, 'Can Dostu', 'Best Friends', 'Bir karakterle 80 ilişkiye ulaş.', 'Reach 80 relationship with someone.', 10),
   A('legend-1', 'legend', 'legendaries', 1, 'Efsaneyle Tanış', 'Meet a Legend', 'Bir efsanevi balık yakala.', 'Catch a legendary fish.', 20, 0, true),
   A('legend-4', 'legend', 'legendaries', 4, 'Efsane Avcısı', 'Legend Hunter', 'Dört efsanevi türü de yakala.', 'Catch all four legendary species.', 50, 2000, true),

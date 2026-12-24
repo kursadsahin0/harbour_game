@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { frame, newWorld } from '../../save/saveTestKit';
 import type { BuildingId } from '../../data/buildings';
 import type { GameWorld } from '../GameWorld';
-import { stepById } from '../../data/ext/quests';
+import { ALL_STEPS, CHAINS, stepById } from '../../data/ext/quests';
+import { STORY_QUESTS } from '../../data/quests';
+import { ACHIEVEMENTS } from '../../data/ext/achievements';
+import { isKnownItem } from '../../data/ext/items';
+import { recipeById } from '../../data/ext/recipes';
+import { FISHING_SPOTS } from '../../data/ext/fishingSpots';
+import { SPECIES_EXT } from '../../data/ext/species';
 import { TIME } from '../../data/time';
 import { questProgress } from './Expansion';
 import { TUTORIAL_STEPS } from './Tutorial';
@@ -90,6 +96,33 @@ describe('character quests and dialogue (GDD 21 §21.6–21.7)', () => {
     expect(w.ext.turnIn('tobias:1')).not.toBeNull();
     // The next step opens only now.
     expect(w.ext.questState('tobias:2')).toBe('available');
+  });
+
+  it('has 50 one-time quests, with unique ids and real targets and rewards', () => {
+    expect(STORY_QUESTS.length + ALL_STEPS.length).toBe(50);
+    expect(new Set(ALL_STEPS.map((s) => s.id)).size).toBe(ALL_STEPS.length);
+    // "Every character quest" means every one of them.
+    expect(ACHIEVEMENTS.find((a) => a.id === 'quests-21')?.goal).toBe(ALL_STEPS.filter((s) => s.giver !== null).length);
+    for (const s of ALL_STEPS) {
+      const o = s.objective;
+      if ('species' in o) expect(SPECIES_EXT[o.species], s.id).toBeTruthy();
+      if (o.kind === 'catchSpecies') {
+        expect(FISHING_SPOTS.some((p) => (p.table[o.species] ?? 0) > 0 || p.legendary?.speciesId === o.species), `${s.id}: no spot has it`).toBe(true);
+      }
+      if ('items' in o) for (const id of Object.keys(o.items)) expect(isKnownItem(id), `${s.id} ${id}`).toBe(true);
+      if (o.kind === 'craft') expect(recipeById(o.item), s.id).toBeTruthy();
+      for (const id of Object.keys(s.reward.items ?? {})) expect(isKnownItem(id), `${s.id} ${id}`).toBe(true);
+      if (s.reward.recipe) expect(recipeById(s.reward.recipe), s.id).toBeTruthy();
+    }
+  });
+
+  it('a save with every old three-step chain finished opens the fourth steps', () => {
+    const w = newWorld();
+    const givers = CHAINS.filter((c) => c.giver !== null);
+    const save = w.ext.snapshot() as unknown as Record<string, unknown>;
+    w.ext.restore({ ...save, flags: givers.map((c) => `met:${c.giver}`), quests: { active: {}, done: givers.flatMap((c) => c.steps.slice(0, 3).map((s) => s.id)) } });
+    for (const c of givers) expect(w.ext.questState(c.steps[3].id), c.id).toBe('available');
+    expect(w.ext.questState('mira:5')).toBe('locked');
   });
 
   it('progress counts only the matching event', () => {

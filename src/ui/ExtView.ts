@@ -13,6 +13,10 @@ const TAP_COOLDOWN_MS = 250;
 
 const TONE_COLOR: Readonly<Record<Tone, string>> = { normal: KIT.text, good: KIT.good, bad: KIT.bad, dim: KIT.dim, gold: KIT.gold };
 
+/** Room left of the dialogue text for the speaker's portrait. */
+const PORTRAIT_W = 50;
+const SPEECH_MAX_ROWS = 4;
+
 /**
  * One view for every P15 screen (GDD 21): dialogue, the captain's journal (quests, encyclopedia,
  * achievements, daily report, items, exploration, settings), Ferro's shipyard, trade posts, the
@@ -171,7 +175,11 @@ export class ExtView {
     this.drawn = { w: width, h: height, version: this.ext.version, sec };
     const m: ScreenModel = buildScreen(this.deps, { screen: this.screen, arg: this.arg, tab: this.tab, chip: this.chip, query: this.query, node: this.node }, (n) => this.onNode(n));
     const isSearch = this.screen === 'journal' && this.tab === 1;
-    const L = extLayout(width, height, m.tabs.length, m.chips.length, m.info.length, isSearch ? 48 : 0);
+    // A spoken line wraps on narrow screens: give it as many info rows as it needs, so the line
+    // under it and the choices move down instead of being drawn over.
+    const speechRows = m.portrait ? this.speechRows(m.info[0] ?? '', width, height, m) : 1;
+    const infoRows = m.info.length + speechRows - 1;
+    const L = extLayout(width, height, m.tabs.length, m.chips.length, infoRows, isSearch ? 48 : 0);
 
     kit.backdrop(() => this.requestClose());
     kit.panel(L.panel);
@@ -212,14 +220,15 @@ export class ExtView {
       const key = m.portrait === 'tobias' ? TEXTURE_KEYS.tobias(1) : TEXTURE_KEYS.villager(m.portrait, 0);
       const scale = L.compact ? 2 : 3;
       kit.image(L.info.x + 22, L.info.y + L.info.h, key, scale).setOrigin(0.5, 1);
-      infoX += 50;
+      infoX += PORTRAIT_W;
     }
     m.info.forEach((line, i) => {
-      const lineH = L.info.h / Math.max(1, m.info.length);
+      const lineH = L.info.h / Math.max(1, infoRows);
+      const rowsAbove = i === 0 ? 0 : i + speechRows - 1;
       kit
-        .text(infoX, L.info.y + i * lineH, line, L.compact ? 11 : 12, i === 0 && m.portrait ? KIT.soft : KIT.dim)
+        .text(infoX, L.info.y + rowsAbove * lineH, line, L.compact ? 11 : 12, i === 0 && m.portrait ? KIT.soft : KIT.dim)
         .setWordWrapWidth(L.info.w - (infoX - L.info.x))
-        .setMaxLines(m.portrait && i === 0 ? 4 : 1);
+        .setMaxLines(m.portrait && i === 0 ? SPEECH_MAX_ROWS : 1);
     });
     if (isSearch && m.chips.length > 0) {
       const r = L.search;
@@ -233,6 +242,13 @@ export class ExtView {
 
     // Dialogue lines can be long: rows start under the actual text.
     this.drawRows(L, m);
+  }
+
+  /** How many rows the speaker's line takes at this screen size. */
+  private speechRows(line: string, width: number, height: number, m: ScreenModel): number {
+    const L = extLayout(width, height, m.tabs.length, m.chips.length, m.info.length);
+    const probe = this.kit.text(0, 0, line, L.compact ? 11 : 12, KIT.soft).setWordWrapWidth(L.info.w - PORTRAIT_W).setVisible(false);
+    return Math.max(1, Math.min(SPEECH_MAX_ROWS, probe.getWrappedText().length));
   }
 
   private drawRows(L: ExtLayout, m: ScreenModel): void {

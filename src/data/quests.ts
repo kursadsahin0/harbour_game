@@ -1,5 +1,5 @@
 import { BOAT_TYPES, type BoatTypeId } from './boats';
-import { BUILDINGS, type BuildingId } from './buildings';
+import { BUILDINGS, levelDef, type BuildingId } from './buildings';
 import type { ChannelId } from './economy';
 import type { Rarity } from './fishing';
 import type { RegionId } from './seaRegions';
@@ -72,6 +72,11 @@ export interface StoryQuestDef {
   readonly step: number;
   readonly titleTr: string;
   readonly descTr: string;
+  /**
+   * Step-by-step directions, for a quest whose way is hard to find. Drawn in the free second
+   * objective row, so only quests with one objective can have it. At most two short lines.
+   */
+  readonly howToTr?: string;
   readonly giver: 'tobias';
   readonly objectives: readonly ObjectiveDef[];
   readonly reward: QuestReward;
@@ -90,6 +95,8 @@ export interface StoryQuestDef {
 
 const levelOf = (id: BuildingId, level: number): number =>
   BUILDINGS[id].levels.find((l) => l.level === level)?.unlockHarborLevel ?? 1;
+
+const WAREHOUSE = levelDef('warehouse', 1);
 
 /** "Feneri Yeniden Yak" — the MVP story chain (GDD 16.3). Order and rewards are the GDD's. */
 export const STORY_QUESTS: readonly StoryQuestDef[] = [
@@ -175,7 +182,8 @@ export const STORY_QUESTS: readonly StoryQuestDef[] = [
     id: 'need-depot',
     step: 7,
     titleTr: 'Depo Lazım',
-    descTr: 'Liman ekranından (H) kıyı arsasına bir Depo kur.',
+    descTr: 'Kıyı arsasına bir Depo kur.',
+    howToTr: `Sağ üstte ★ Liman (H) → Depo → Yer seç → arsayı seç → Onayla (${WAREHOUSE?.price ?? 0} ₵, ${WAREHOUSE?.buildSeconds ?? 0} sn)`,
     giver: 'tobias',
     objectives: [{ kind: 'build', target: 'warehouse', amount: 1, labelTr: 'Depo inşa et' }],
     reward: { coins: 200, stars: 50 },

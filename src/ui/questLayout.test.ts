@@ -198,6 +198,18 @@ describe('quest texts', () => {
     expect(tobiasScreen(null).action).toBe('close');
   });
 
+  it('shows the depot directions until the depot stands', () => {
+    const def = STORY_QUESTS.find((q) => q.id === 'need-depot')!;
+    const howTo = (status: 'locked' | 'available' | 'in-progress' | 'completed') =>
+      tobiasScreen({ def, status, progress: [status === 'completed' ? 1 : 0], lockReason: null }).howTo;
+    expect(howTo('available')).toContain('Yer seç');
+    expect(howTo('in-progress')).toContain('800 ₵, 10 sn');
+    expect(howTo('locked')).toBeNull();
+    expect(howTo('completed')).toBeNull();
+    // The directions use the second objective row, so such a quest may have only one objective.
+    for (const q of STORY_QUESTS) if (q.howToTr) expect(q.objectives).toHaveLength(1);
+  });
+
   it('tracks the story and the dailies on the HUD', () => {
     const def = STORY_QUESTS[0];
     expect(trackerLines({ def, status: 'in-progress', progress: [2], lockReason: null }, []).story).toBe('İlk Av · 2/5');
